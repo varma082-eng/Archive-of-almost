@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Archive of Almost — Visitor Entry</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #EDEAE2;
+    --ink: #1a1815;
+    --ink-mid: rgba(26,24,21,0.38);
+    --ink-dim: rgba(26,24,21,0.22);
+    --ink-ghost: rgba(26,24,21,0.12);
+    --serif: 'IM Fell English', Georgia, serif;
+    --sans: 'Space Grotesk', sans-serif;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 72px 24px 100px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  canvas#bg {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  /* HEADER */
+  .header {
+    width: 100%;
+    margin-bottom: 60px;
+  }
+
+  .logotype {
+    display: block;
+    font-family: var(--serif);
+    font-size: clamp(52px, 13vw, 72px);
+    line-height: 0.88;
+    letter-spacing: -1.5px;
+  }
+  .logotype.outline {
+    color: transparent;
+    -webkit-text-stroke: 1.2px var(--ink);
+  }
+  .logotype.solid {
+    color: var(--ink);
+  }
+
+  .header-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 14px;
+    padding-top: 11px;
+    border-top: 0.5px solid var(--ink-dim);
+  }
+  .meta-text {
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-mid);
+    line-height: 1.9;
+  }
+
+  /* INPUT */
+  .input-stage { width: 100%; }
+
+  .field-label {
+    display: block;
+    font-size: 8px;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+    color: var(--ink-mid);
+    margin-bottom: 14px;
+  }
+
+  .input-row {
+    width: 100%;
+    display: flex;
+    align-items: baseline;
+    border-bottom: 1px solid rgba(26,24,21,0.45);
+    padding-bottom: 10px;
+  }
+  .input-prefix {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    white-space: nowrap;
+    padding-bottom: 2px;
+  }
+  .name-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: var(--serif);
+    font-size: clamp(28px, 7vw, 36px);
+    color: var(--ink);
+    caret-color: var(--ink);
+    letter-spacing: -0.5px;
+    padding-left: 10px;
+    line-height: 1;
+  }
+  .name-input::placeholder { color: rgba(26,24,21,0.16); }
+
+  .submit-btn {
+    margin-top: 22px;
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--ink);
+    font-family: var(--sans);
+    font-size: 9px;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+    color: var(--ink);
+    padding: 14px 28px;
+    cursor: pointer;
+    transition: background 0.22s, color 0.22s;
+  }
+  .submit-btn:hover { background: var(--ink); color: var(--bg); }
+  .submit-btn:disabled { opacity: 0.25; cursor: default; }
+
+  /* STATUS */
+  .status-stage {
+    width: 100%;
+    margin-top: 36px;
+    min-height: 52px;
+  }
+  .status-line {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--ink-mid);
+    line-height: 2.2;
+    opacity: 0;
+    transform: translateY(5px);
+    transition: opacity 0.45s, transform 0.45s;
+  }
+  .status-line.on { opacity: 1; transform: translateY(0); }
+  .status-line.strong { color: var(--ink); font-size: 11px; }
+
+  /* MACHINE SLOT */
+  .machine-slot {
+    width: 100%;
+    height: 2px;
+    background: var(--ink-ghost);
+    margin-top: 24px;
+    display: none;
+    overflow: hidden;
+  }
+  .machine-slot.active { display: block; }
+  .machine-feed {
+    height: 100%;
+    width: 50%;
+    background: rgba(26,24,21,0.3);
+    animation: scan 0.5s linear infinite;
+  }
+  @keyframes scan {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(300%); }
+  }
+
+  /* TICKET */
+  .ticket-outer {
+    width: 100%;
+    overflow: hidden;
+    height: 0;
+  }
+
+  .ticket {
+    background: var(--bg);
+    border: 0.8px solid var(--ink-dim);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .t-row {
+    opacity: 0;
+    transform: translateY(5px);
+    transition: opacity 0.32s ease, transform 0.32s ease;
+  }
+  .t-row.printed { opacity: 1; transform: translateY(0); }
+
+  .t-head {
+    padding: 22px 26px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .t-inst {
+    font-size: 8px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(26,24,21,0.32);
+    line-height: 1.9;
+  }
+  .t-itemtag {
+    font-size: 8px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgba(26,24,21,0.28);
+    text-align: right;
+    line-height: 1.9;
+  }
+
+  .t-title-block { padding: 0 26px 22px; }
+  .t-logotype {
+    font-family: var(--serif);
+    line-height: 0.88;
+    letter-spacing: -1px;
+  }
+  .t-logotype.out {
+    font-size: 52px;
+    color: transparent;
+    -webkit-text-stroke: 0.9px var(--ink);
+  }
+  .t-logotype.fill {
+    font-size: 52px;
+    color: var(--ink);
+  }
+
+  .t-visitor-block { padding: 0 26px; }
+  .t-vl {
+    font-size: 7.5px;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: rgba(26,24,21,0.3);
+    margin-bottom: 7px;
+  }
+  .t-vname {
+    font-family: var(--serif);
+    font-size: 32px;
+    color: var(--ink);
+    letter-spacing: -0.3px;
+    line-height: 1;
+  }
+  .t-char { display: inline-block; }
+  .t-char.ghost { opacity: 0.15; font-style: italic; }
+
+  .t-fields-block { padding: 18px 26px 0; }
+  .t-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+  .t-cell + .t-cell { padding-left: 18px; }
+  .t-fl {
+    font-size: 7px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgba(26,24,21,0.3);
+    margin-bottom: 5px;
+  }
+  .t-fv { font-size: 12px; color: var(--ink); letter-spacing: 0.02em; }
+  .t-fv.dim { opacity: 0.3; font-style: italic; }
+
+  .t-barcode-block {
+    padding: 28px 26px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .t-barcode {
+    display: flex;
+    gap: 1.5px;
+    align-items: flex-end;
+    height: 44px;
+  }
+  .t-bar { background: var(--ink); width: 1.8px; }
+
+  .t-badge-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 7px;
+  }
+  .t-badge {
+    font-size: 7.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    border: 0.8px solid var(--ink-dim);
+    padding: 5px 12px;
+    color: rgba(26,24,21,0.38);
+  }
+  .t-url {
+    font-size: 8px;
+    letter-spacing: 0.1em;
+    color: rgba(26,24,21,0.25);
+  }
+
+  .t-foot-space { height: 24px; }
+
+  canvas.t-tex {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+  }
+
+  /* FOOTER */
+  .site-footer {
+    position: relative;
+    z-index: 1;
+    margin-top: 60px;
+    font-size: 8px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgba(26,24,21,0.22);
+    text-align: center;
+  }
+
+  @media (max-width: 520px) {
+    body { padding: 52px 20px 80px; }
+    .header { margin-bottom: 44px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+
+<div class="page">
+
+  <div class="header">
+    <span class="logotype outline">Archive of</span>
+    <span class="logotype solid">Almost</span>
+    <div class="header-meta">
+      <div class="meta-text">The Museum of Unfinished Things<br>New York, NY</div>
+      <div class="meta-text" style="text-align:right;">Visitor Entry<br>Sept 11 — Oct 4, 2026</div>
+    </div>
+  </div>
+
+  <div class="input-stage">
+    <span class="field-label">Enter your name to retrieve your record</span>
+    <div class="input-row">
+      <span class="input-prefix">Visitor /</span>
+      <input class="name-input" id="nameInput" type="text" placeholder="your name" autocomplete="off" maxlength="36" />
+    </div>
+    <button class="submit-btn" id="submitBtn">Access Archive</button>
+  </div>
+
+  <div class="status-stage" id="statusStage"></div>
+
+  <div class="machine-slot" id="machineSlot">
+    <div class="machine-feed"></div>
+  </div>
+
+  <div class="ticket-outer" id="ticketOuter">
+    <div class="ticket" id="ticket">
+      <canvas class="t-tex" id="tTex"></canvas>
+
+      <div class="t-row t-head" id="r0">
+        <div class="t-inst">The Museum of Unfinished Things<br>New York, NY</div>
+        <div class="t-itemtag" id="itemTag">Item 0_ _ _<br>Unresolved</div>
+      </div>
+
+      <div class="t-row t-title-block" id="r1">
+        <span class="t-logotype out">Archive of</span><br>
+        <span class="t-logotype fill">Almost</span>
+      </div>
+
+      <div class="t-row t-visitor-block" id="r2">
+        <div class="t-vl">Admitted visitor</div>
+        <div class="t-vname" id="visitorName"></div>
+      </div>
+
+      <div class="t-row t-fields-block" id="r3">
+        <div class="t-grid">
+          <div class="t-cell">
+            <div class="t-fl">Date</div>
+            <div class="t-fv" id="tDate"></div>
+          </div>
+          <div class="t-cell">
+            <div class="t-fl">Hours</div>
+            <div class="t-fv">10:00 — 18:00</div>
+          </div>
+          <div class="t-cell">
+            <div class="t-fl">Admission</div>
+            <div class="t-fv dim">Pending</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="t-row t-barcode-block" id="r4">
+        <div class="t-barcode" id="tBarcode"></div>
+        <div class="t-badge-col">
+          <div class="t-badge">Almost Admitted</div>
+          <div class="t-url">archiveofalmostnyc.org</div>
+        </div>
+      </div>
+
+      <div class="t-row t-foot-space" id="r5"></div>
+    </div>
+  </div>
+
+</div>
+
+<footer class="site-footer">
+  The Museum of Unfinished Things &nbsp;·&nbsp; New York, NY &nbsp;·&nbsp; 2026
+</footer>
+
+<script>
+const bgC = document.getElementById('bg');
+const bgX = bgC.getContext('2d');
+
+function drawBg() {
+  const W = window.innerWidth, H = window.innerHeight;
+  bgC.width = W; bgC.height = H;
+  bgX.clearRect(0, 0, W, H);
+  for (let i = 0; i < 2000; i++) {
+    const x = Math.random() * W;
+    const y = 0.1 * H + Math.random() * 0.85 * H;
+    const r = 0.2 + Math.random() * 1.3;
+    const v = Math.sin(Math.PI * ((y / H - 0.1) / 0.85));
+    bgX.beginPath();
+    bgX.arc(x, y, r, 0, Math.PI * 2);
+    bgX.fillStyle = `rgba(26,24,21,${0.015 + v * 0.06})`;
+    bgX.fill();
+  }
+}
+drawBg();
+window.addEventListener('resize', drawBg);
+
+function drawTex() {
+  const tc = document.getElementById('tTex');
+  const tk = document.getElementById('ticket');
+  if (!tc || !tk) return;
+  const W = tk.offsetWidth || 460;
+  const H = tk.offsetHeight || 300;
+  tc.width = W; tc.height = H;
+  const ctx = tc.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+  for (let i = 0; i < 900; i++) {
+    const x = Math.random() * W;
+    const y = Math.random() * H;
+    ctx.beginPath();
+    ctx.arc(x, y, 0.15 + Math.random() * 0.55, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(26,24,21,${0.008 + Math.random() * 0.032})`;
+    ctx.fill();
+  }
+}
+
+function makeBarcode() {
+  const bc = document.getElementById('tBarcode');
+  if (!bc) return;
+  bc.innerHTML = '';
+  for (let i = 0; i < 52; i++) {
+    const b = document.createElement('div');
+    b.className = 't-bar';
+    b.style.height = (6 + Math.random() * 38) + 'px';
+    const tail = i > 40;
+    b.style.opacity = tail ? Math.max(0, 1 - (i - 40) / 12).toString() : '1';
+    bc.appendChild(b);
+  }
+}
+
+function renderName(name) {
+  const el = document.getElementById('visitorName');
+  if (!el) return;
+  el.innerHTML = '';
+  const gFrom = Math.floor(name.length * 0.76);
+  [...name].forEach((c, i) => {
+    const s = document.createElement('span');
+    s.className = 't-char' + (i >= gFrom ? ' ghost' : '');
+    s.textContent = c;
+    el.appendChild(s);
+  });
+}
+
+function ticketDate() {
+  const d = new Date();
+  const mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${d.getDate()} ${mo[d.getMonth()]} ${d.getFullYear()}?`;
+}
+
+function addStatus(text, strong, delay) {
+  return new Promise(res => {
+    setTimeout(() => {
+      const stage = document.getElementById('statusStage');
+      const p = document.createElement('p');
+      p.className = 'status-line' + (strong ? ' strong' : '');
+      p.textContent = text;
+      stage.appendChild(p);
+      requestAnimationFrame(() => requestAnimationFrame(() => { p.classList.add('on'); res(); }));
+    }, delay);
+  });
+}
+
+const ROWS = ['r0','r1','r2','r3','r4','r5'];
+
+async function printTicket() {
+  const outer = document.getElementById('ticketOuter');
+  const ticket = document.getElementById('ticket');
+  const slot = document.getElementById('machineSlot');
+  slot.classList.add('active');
+  outer.style.height = '0';
+  ROWS.forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('printed'); });
+  await new Promise(r => setTimeout(r, 100));
+  const totalH = ticket.scrollHeight;
+  const step = totalH / ROWS.length;
+  for (let i = 0; i < ROWS.length; i++) {
+    const el = document.getElementById(ROWS[i]);
+    if (el) el.classList.add('printed');
+    outer.style.transition = 'height 0.2s ease';
+    outer.style.height = Math.min((i + 1) * step, totalH) + 'px';
+    await new Promise(r => setTimeout(r, i < 2 ? 90 : 115));
+  }
+  slot.classList.remove('active');
+  outer.style.height = totalH + 'px';
+  setTimeout(drawTex, 150);
+}
+
+async function run(name) {
+  const btn = document.getElementById('submitBtn');
+  const stage = document.getElementById('statusStage');
+  btn.disabled = true;
+  stage.innerHTML = '';
+  document.getElementById('ticketOuter').style.height = '0';
+  ROWS.forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('printed'); });
+
+  await addStatus('Searching records...', false, 0);
+  await addStatus('Cross-referencing unfinished catalog...', false, 820);
+  await addStatus('Record located. Status: Almost.', true, 1800);
+
+  document.getElementById('itemTag').innerHTML =
+    `Item 0${Math.floor(Math.random() * 900) + 100}_<br>Unresolved`;
+  renderName(name);
+  document.getElementById('tDate').textContent = ticketDate();
+  makeBarcode();
+
+  await new Promise(r => setTimeout(r, 360));
+  await printTicket();
+
+  btn.disabled = false;
+  btn.textContent = 'Retrieve Another';
+}
+
+document.getElementById('submitBtn').addEventListener('click', () => {
+  const n = document.getElementById('nameInput').value.trim();
+  if (n) run(n);
+});
+document.getElementById('nameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('submitBtn').click();
+});
+</script>
+</body>
+</html>
